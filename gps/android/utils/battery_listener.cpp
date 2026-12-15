@@ -33,6 +33,7 @@
 #define LOG_TAG "LocSvc_BatteryListener"
 #define LOG_NDEBUG 0
 
+#include <mutex>
 #include <android/hardware/health/2.1/IHealth.h>
 #include <android/hardware/health/2.1/IHealthInfoCallback.h>
 #include <hidl/HidlTransportSupport.h>
