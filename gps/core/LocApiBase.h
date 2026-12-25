@@ -159,6 +159,7 @@ class LocApiBase {
     friend class ContextBase;
     static MsgTask* mMsgTask;
     static volatile int32_t mMsgTaskRefCount;
+    static pthread_mutex_t mMsgTaskMutex;
     LocAdapterBase* mLocAdapters[MAX_ADAPTERS];
 
 protected:
@@ -173,11 +174,13 @@ protected:
     LocApiBase(LOC_API_ADAPTER_EVENT_MASK_T excludedMask,
                ContextBase* context = NULL);
     inline virtual ~LocApiBase() {
-        android_atomic_dec(&mMsgTaskRefCount);
-        if (nullptr != mMsgTask && 0 == mMsgTaskRefCount) {
+        pthread_mutex_lock(&mMsgTaskMutex);
+        int32_t refs = --mMsgTaskRefCount;
+        if (nullptr != mMsgTask && 0 == refs) {
             delete mMsgTask;
             mMsgTask = nullptr;
         }
+        pthread_mutex_unlock(&mMsgTaskMutex);
     }
     bool isInSession();
     const LOC_API_ADAPTER_EVENT_MASK_T mExcludedMask;
@@ -185,8 +188,11 @@ protected:
 public:
     bool isMaster();
     inline void sendMsg(const LocMsg* msg) const {
-        if (nullptr != mMsgTask) {
-            mMsgTask->sendMsg(msg);
+        pthread_mutex_lock(&mMsgTaskMutex);
+        MsgTask* msgTask = mMsgTask;
+        pthread_mutex_unlock(&mMsgTaskMutex);
+        if (nullptr != msgTask) {
+            msgTask->sendMsg(msg);
         }
     }
     inline MsgTask* getMsgTask() const {
