@@ -588,27 +588,44 @@ bool LocTimer::stop() {
 class LocTimerWrapper : public LocTimer {
     loc_timer_callback mCb;
     void* mCallerData;
-    LocTimerWrapper* mMe;
+    bool mDestroyed;
+    bool mInCallback;
     static pthread_mutex_t mMutex;
-    inline ~LocTimerWrapper() { mCb = NULL; mMe = NULL; }
+    inline ~LocTimerWrapper() { mCb = NULL; mDestroyed = true; }
 public:
     inline LocTimerWrapper(loc_timer_callback cb, void* callerData) :
-        mCb(cb), mCallerData(callerData), mMe(this) {
+        mCb(cb), mCallerData(callerData), mDestroyed(false), mInCallback(false) {
     }
     void destroy() {
+        bool owned = false;
         pthread_mutex_lock(&mMutex);
-        if (NULL != mCb && this == mMe) {
-            delete this;
+        if (!mDestroyed) {
+            mDestroyed = true;
+            mCb = NULL;
+            owned = !mInCallback;
         }
         pthread_mutex_unlock(&mMutex);
+        if (owned) {
+            delete this;
+        }
     }
     virtual void timeOutCallback() {
+        pthread_mutex_lock(&mMutex);
         loc_timer_callback cb = mCb;
         void* callerData = mCallerData;
+        mInCallback = (cb != NULL);
+        pthread_mutex_unlock(&mMutex);
         if (cb) {
             cb(callerData, 0);
         }
-        destroy();
+        // The callback or another thread may have called destroy(); it defers
+        // the delete while mInCallback is set, so this path owns the delete.
+        pthread_mutex_lock(&mMutex);
+        mInCallback = false;
+        mCb = NULL;
+        mDestroyed = true;
+        pthread_mutex_unlock(&mMutex);
+        delete this;
     }
 };
 
