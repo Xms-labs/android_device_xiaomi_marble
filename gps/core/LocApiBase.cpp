@@ -155,6 +155,7 @@ struct LocCloseMsg : public LocMsg {
 
 MsgTask* LocApiBase::mMsgTask = nullptr;
 volatile int32_t LocApiBase::mMsgTaskRefCount = 0;
+pthread_mutex_t LocApiBase::mMsgTaskMutex = PTHREAD_MUTEX_INITIALIZER;
 
 LocApiBase::LocApiBase(LOC_API_ADAPTER_EVENT_MASK_T excludedMask,
                        ContextBase* context) :
@@ -163,10 +164,12 @@ LocApiBase::LocApiBase(LOC_API_ADAPTER_EVENT_MASK_T excludedMask,
 {
     memset(mLocAdapters, 0, sizeof(mLocAdapters));
 
-    android_atomic_inc(&mMsgTaskRefCount);
+    pthread_mutex_lock(&mMsgTaskMutex);
+    ++mMsgTaskRefCount;
     if (nullptr == mMsgTask) {
         mMsgTask = new MsgTask("LocApiMsgTask");
     }
+    pthread_mutex_unlock(&mMsgTaskMutex);
 }
 
 LOC_API_ADAPTER_EVENT_MASK_T LocApiBase::getEvtMask()
