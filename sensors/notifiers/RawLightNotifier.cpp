@@ -81,7 +81,7 @@ void RawLightNotifier::notify() {
     struct pollfd powerStatePoll = {
             .fd = fd.get(),
             .events = POLLERR | POLLPRI,
-            .revents = POLLPRI,
+            .revents = 0,
     };
 
     while (mActive) {
