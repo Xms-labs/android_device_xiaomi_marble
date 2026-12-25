@@ -71,21 +71,22 @@ void NonUiNotifier::notify() {
             "/sys/class/touch/touch_dev/gesture_single_tap_enabled",
             "/sys/class/touch/touch_dev/gesture_double_tap_enabled"};
 
-    pollfd* pollfds = new pollfd[paths.size()];
-    for (size_t i = 0; i < paths.size(); ++i) {
-        int fd = open(paths[i], O_RDONLY);
-        if (fd < 0) {
-            LOG(ERROR) << "failed to open " << paths[i] << " , err: " << fd;
+    std::vector<android::base::unique_fd> fds;
+    std::vector<pollfd> pollfds;
+    for (const char* path : paths) {
+        android::base::unique_fd fd(open(path, O_RDONLY));
+        if (fd.get() < 0) {
+            PLOG(ERROR) << "failed to open " << path;
             mActive = false;
             return;
         }
 
-        pollfds[i].fd = fd;
-        pollfds[i].events = POLLPRI;
+        pollfds.push_back({.fd = fd.get(), .events = POLLPRI, .revents = 0});
+        fds.push_back(std::move(fd));
     }
 
     while (mActive) {
-        int rc = poll(pollfds, paths.size(), 500);
+        int rc = poll(pollfds.data(), pollfds.size(), 500);
         if (rc < 0) {
             LOG(ERROR) << "failed to poll, err: " << rc;
             continue;
