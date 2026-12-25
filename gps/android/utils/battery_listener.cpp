@@ -189,8 +189,9 @@ BatteryListenerImpl::~BatteryListenerImpl()
                         r.description().c_str());
             }
         }
+        mDone = true;
     }
-    mDone = true;
+    mCond.notify_one();
     if (NULL !=  mThread) {
         mThread->join();
     }
@@ -207,14 +208,16 @@ void BatteryListenerImpl::serviceDied(uint64_t cookie __unused,
         }
         LOC_LOGi("health service died, reinit");
         mDone = true;
+        mHealth = NULL;
     }
-    mHealth = NULL;
     mCond.notify_one();
     if (NULL !=  mThread) {
         mThread->join();
     }
-    std::lock_guard<std::mutex> _l(mLock);
-    init();
+    {
+        std::lock_guard<std::mutex> _l(mLock);
+        init();
+    }
 }
 
 // this callback seems to be a SYNC callback and so
