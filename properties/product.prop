@@ -1,3 +1,7 @@
 # Audio
 audio.offload.min.duration.secs=30
 media.stagefright.audio.deep=false
+
+# Spoofing
+ro.custom.spoof.pif=true
+ro.custom.spoof.trickystore=true
