@@ -10,17 +10,17 @@ ddr_type4="07"
 ddr_type5="08"
 
 # Core control parameters for gold
-echo 2 > /sys/devices/system/cpu/cpu4/core_ctl/min_cpus
+echo 3 > /sys/devices/system/cpu/cpu4/core_ctl/min_cpus
 echo 60 > /sys/devices/system/cpu/cpu4/core_ctl/busy_up_thres
 echo 30 > /sys/devices/system/cpu/cpu4/core_ctl/busy_down_thres
-echo 100 > /sys/devices/system/cpu/cpu4/core_ctl/offline_delay_ms
+echo 1000 > /sys/devices/system/cpu/cpu4/core_ctl/offline_delay_ms
 echo 3 > /sys/devices/system/cpu/cpu4/core_ctl/task_thres
 
 # Core control parameters for gold+
-echo 0 > /sys/devices/system/cpu/cpu7/core_ctl/min_cpus
+echo 1 > /sys/devices/system/cpu/cpu7/core_ctl/min_cpus
 echo 60 > /sys/devices/system/cpu/cpu7/core_ctl/busy_up_thres
 echo 30 > /sys/devices/system/cpu/cpu7/core_ctl/busy_down_thres
-echo 100 > /sys/devices/system/cpu/cpu7/core_ctl/offline_delay_ms
+echo 2000 > /sys/devices/system/cpu/cpu7/core_ctl/offline_delay_ms
 echo 1 > /sys/devices/system/cpu/cpu7/core_ctl/task_thres
 
 # Controls how many more tasks should be eligible to run on gold CPUs
@@ -37,8 +37,8 @@ echo 1 > /sys/devices/system/cpu/cpu7/core_ctl/nr_prev_assist_thresh
 echo 0 > /sys/devices/system/cpu/cpu0/core_ctl/enable
 
 # Setting b.L scheduler parameters
-echo 85 85 > /proc/sys/walt/sched_downmigrate
-echo 95 95 > /proc/sys/walt/sched_upmigrate
+echo 75 80 > /proc/sys/walt/sched_downmigrate
+echo 85 90 > /proc/sys/walt/sched_upmigrate
 echo 85 > /proc/sys/walt/sched_group_downmigrate
 echo 100 > /proc/sys/walt/sched_group_upmigrate
 echo 1 > /proc/sys/walt/sched_walt_rotate_big_tasks
