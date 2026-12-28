@@ -1,0 +1,4 @@
+# HenshinOS Performance
+persist.sys.henshin.perf. u:object_r:henshin_perf_prop:s0
+persist.sys.henshin.fas.  u:object_r:henshin_perf_prop:s0
+sys.henshin.perf.         u:object_r:henshin_perf_prop:s0

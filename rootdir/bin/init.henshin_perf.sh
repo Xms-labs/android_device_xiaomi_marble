@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # HenshinOS Performance & Memory Policy Handler for Poco F5 (marble / SM7475).
-# Reads persist.vendor.henshin.* properties written by Settings (system_app)
+# Reads persist.sys.henshin.* properties written by Settings (system_app)
 # and applies safe, hardware-accurate WALT, core_ctl, uclamp, le9uo, and
 # zRAM multi-comp idle policies without touching thermal protection or
 # hardcoding max frequencies.
@@ -99,7 +99,7 @@ recompress_zram_idle() {
 
     # Skip during Boost mode or when disabled to avoid competing with heavy loads.
     if [ "$enabled" = "0" ] || [ "$mode" = "2" ]; then
-        setprop vendor.henshin.perf.idle_recompress 0
+        setprop sys.henshin.perf.idle_recompress 0
         return 0
     fi
 
@@ -115,16 +115,16 @@ recompress_zram_idle() {
         fi
     fi
 
-    setprop vendor.henshin.perf.idle_recompress 0
+    setprop sys.henshin.perf.idle_recompress 0
 }
 
-PERF_MODE="$(getprop persist.vendor.henshin.perf.mode)"
+PERF_MODE="$(getprop persist.sys.henshin.perf.mode)"
 [ -z "$PERF_MODE" ] && PERF_MODE=1
 
-MEM_GUARD="$(getprop persist.vendor.henshin.perf.memory_guard)"
+MEM_GUARD="$(getprop persist.sys.henshin.perf.memory_guard)"
 [ -z "$MEM_GUARD" ] && MEM_GUARD=1
 
-IDLE_ZRAM="$(getprop persist.vendor.henshin.perf.idle_zram)"
+IDLE_ZRAM="$(getprop persist.sys.henshin.perf.idle_zram)"
 [ -z "$IDLE_ZRAM" ] && IDLE_ZRAM=1
 
 case "$ACTION" in

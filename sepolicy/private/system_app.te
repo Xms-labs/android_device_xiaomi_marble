@@ -1,0 +1,2 @@
+# HenshinOS Performance settings bridge
+set_prop(system_app, henshin_perf_prop)

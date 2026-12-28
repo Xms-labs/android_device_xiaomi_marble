@@ -24,14 +24,14 @@ service henshin-perf-recompress /vendor/bin/sh /vendor/bin/init.henshin_perf.sh 
 on property:vendor.post_boot.parsed=1
     start henshin-perf
 
-on property:vendor.post_boot.parsed=1 && property:persist.vendor.henshin.perf.mode=*
+on property:vendor.post_boot.parsed=1 && property:persist.sys.henshin.perf.mode=*
     start henshin-perf
 
-on property:vendor.post_boot.parsed=1 && property:persist.vendor.henshin.perf.memory_guard=*
+on property:vendor.post_boot.parsed=1 && property:persist.sys.henshin.perf.memory_guard=*
     start henshin-perf
 
-on property:vendor.post_boot.parsed=1 && property:persist.vendor.henshin.perf.idle_zram=*
+on property:vendor.post_boot.parsed=1 && property:persist.sys.henshin.perf.idle_zram=*
     start henshin-perf
 
-on property:vendor.post_boot.parsed=1 && property:vendor.henshin.perf.idle_recompress=1
+on property:vendor.post_boot.parsed=1 && property:sys.henshin.perf.idle_recompress=1
     start henshin-perf-recompress
