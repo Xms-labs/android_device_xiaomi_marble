@@ -1,0 +1,37 @@
+#
+# SPDX-FileCopyrightText: 2026 Gustyx-Power
+# SPDX-License-Identifier: Apache-2.0
+#
+# HenshinOS Performance & Memory Policy Handler triggers.
+# Runs after vendor.post_boot.parsed=1 so it never races init.kernel.post_boot-cape.sh.
+
+service henshin-perf /vendor/bin/sh /vendor/bin/init.henshin_perf.sh apply
+    class late_start
+    user root
+    group root system
+    seclabel u:r:vendor_qti_init_shell:s0
+    oneshot
+    disabled
+
+service henshin-perf-recompress /vendor/bin/sh /vendor/bin/init.henshin_perf.sh recompress
+    class late_start
+    user root
+    group root system
+    seclabel u:r:vendor_qti_init_shell:s0
+    oneshot
+    disabled
+
+on property:vendor.post_boot.parsed=1
+    start henshin-perf
+
+on property:vendor.post_boot.parsed=1 && property:persist.vendor.henshin.perf.mode=*
+    start henshin-perf
+
+on property:vendor.post_boot.parsed=1 && property:persist.vendor.henshin.perf.memory_guard=*
+    start henshin-perf
+
+on property:vendor.post_boot.parsed=1 && property:persist.vendor.henshin.perf.idle_zram=*
+    start henshin-perf
+
+on property:vendor.post_boot.parsed=1 && property:vendor.henshin.perf.idle_recompress=1
+    start henshin-perf-recompress

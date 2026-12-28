@@ -34,3 +34,8 @@ vendor.sys.rpmb_state u:object_r:vendor_payment_security_prop:s0
 
 # Thermal
 vendor.sys.thermal.data.path u:object_r:vendor_thermal_normal_prop:s0
+
+# HenshinOS Performance
+persist.vendor.henshin.perf. u:object_r:vendor_henshin_perf_prop:s0
+persist.vendor.henshin.fas.  u:object_r:vendor_henshin_perf_prop:s0
+vendor.henshin.perf.         u:object_r:vendor_henshin_perf_prop:s0
