@@ -19,15 +19,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.lineageos.settings.thermal.ThermalUtils.ThermalState
 import org.lineageos.settings.thermal.model.AppThermalState
 import org.lineageos.settings.thermal.model.ThermalUiState
-import org.lineageos.settings.thermal.ThermalUtils.ThermalState
 import org.lineageos.settings.utils.Logging
 
 class ThermalViewModel(
     private val context: Context,
     private val thermalUtils: ThermalUtils,
-    private val launcherApps: LauncherApps
+    private val launcherApps: LauncherApps,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ThermalUiState())
@@ -43,76 +43,50 @@ class ThermalViewModel(
         override fun onPackageAdded(packageName: String, user: UserHandle) {
             if (user != Process.myUserHandle()) return
             Logging.d(TAG, "onPackageAdded: $packageName")
-            viewModelScope.launch {
-                addNewApp(packageName)
-            }
+            viewModelScope.launch { addNewApp(packageName) }
         }
 
-        override fun onPackageChanged(packageName: String, user: UserHandle) {
-            // No action needed
-        }
-
+        override fun onPackageChanged(packageName: String, user: UserHandle) = Unit
         override fun onPackagesAvailable(
             packageNames: Array<String>,
             user: UserHandle,
-            replacing: Boolean
-        ) {
-            // No action needed
-        }
-
+            replacing: Boolean,
+        ) = Unit
         override fun onPackagesUnavailable(
             packageNames: Array<String>,
             user: UserHandle,
-            replacing: Boolean
-        ) {
-            // No action needed
-        }
+            replacing: Boolean,
+        ) = Unit
     }
 
     init {
-        // Initialize with current thermal state
-        _uiState.update { it.copy(isEnabled = thermalUtils.enabled) }
-        
-        // Load apps if thermal is enabled
-        if (thermalUtils.enabled) {
-            loadApps()
-        }
-        
-        // Register launcher apps callback on IO thread to avoid blocking
+        // Thermal profiles are always active automatically.
+        thermalUtils.startService()
+        loadApps()
+
         viewModelScope.launch(Dispatchers.IO) {
-            try {
+            runCatching {
                 launcherApps.registerCallback(launcherAppsCallback)
                 Logging.d(TAG, "LauncherApps callback registered")
-            } catch (e: Exception) {
+            }.onFailure { e ->
                 Logging.d(TAG, "Failed to register callback: ${e.message}")
             }
         }
     }
 
-    fun toggleThermalEnabled(enabled: Boolean) {
-        Logging.d(TAG, "toggleThermalEnabled: $enabled")
-        thermalUtils.enabled = enabled
-        _uiState.update { it.copy(isEnabled = enabled) }
-        
-        if (enabled && _uiState.value.apps.isEmpty()) {
-            loadApps()
-        }
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun updateAppThermalState(packageName: String, state: ThermalState) {
         Logging.d(TAG, "updateAppThermalState: $packageName -> $state")
         thermalUtils.writePackage(packageName, state.id)
-        
-        // Update UI state
+
         _uiState.update { currentState ->
             currentState.copy(
                 apps = currentState.apps.map { app ->
-                    if (app.packageName == packageName) {
-                        app.copy(currentState = state)
-                    } else {
-                        app
-                    }
-                }
+                    if (app.packageName == packageName) app.copy(currentState = state) else app
+                },
             )
         }
     }
@@ -126,7 +100,7 @@ class ThermalViewModel(
     fun loadApps() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            
+
             try {
                 val apps = withContext(Dispatchers.IO) {
                     launcherApps
@@ -138,27 +112,27 @@ class ThermalViewModel(
                                 label = info.label.toString(),
                                 icon = info.getIcon(0),
                                 currentState = thermalUtils.getStateForPackage(
-                                    info.componentName.packageName
-                                )
+                                    info.componentName.packageName,
+                                ),
                             )
                         }
                         .sortedBy { it.label.lowercase() }
                 }
-                
+
                 Logging.d(TAG, "Loaded ${apps.size} apps")
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isLoading = false,
                         apps = apps,
-                        error = null
+                        error = null,
                     )
                 }
             } catch (e: Exception) {
                 Logging.d(TAG, "Error loading apps: ${e.message}")
-                _uiState.update { 
+                _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = e.message ?: "Unknown error occurred"
+                        error = e.message ?: "Unknown error occurred",
                     )
                 }
             }
@@ -168,7 +142,7 @@ class ThermalViewModel(
     private fun removeApp(packageName: String) {
         _uiState.update { currentState ->
             currentState.copy(
-                apps = currentState.apps.filter { it.packageName != packageName }
+                apps = currentState.apps.filter { it.packageName != packageName },
             )
         }
     }
@@ -177,24 +151,20 @@ class ThermalViewModel(
         withContext(Dispatchers.IO) {
             val info = launcherApps.getActivityList(packageName, Process.myUserHandle())
                 .firstOrNull() ?: return@withContext
-            
+
             val newApp = AppThermalState(
                 packageName = info.componentName.packageName,
                 label = info.label.toString(),
                 icon = info.getIcon(0),
-                currentState = thermalUtils.getStateForPackage(info.componentName.packageName)
+                currentState = thermalUtils.getStateForPackage(info.componentName.packageName),
             )
-            
+
             _uiState.update { currentState ->
-                // Check if app already exists
                 if (currentState.apps.any { it.packageName == packageName }) {
                     return@update currentState
                 }
-                
-                // Insert in sorted position
                 val updatedApps = (currentState.apps + newApp)
                     .sortedBy { it.label.lowercase() }
-                
                 currentState.copy(apps = updatedApps)
             }
         }
@@ -202,7 +172,7 @@ class ThermalViewModel(
 
     override fun onCleared() {
         super.onCleared()
-        launcherApps.unregisterCallback(launcherAppsCallback)
+        runCatching { launcherApps.unregisterCallback(launcherAppsCallback) }
         Logging.d(TAG, "ViewModel cleared")
     }
 
@@ -211,13 +181,10 @@ class ThermalViewModel(
     }
 }
 
-/**
- * Factory for creating ThermalViewModel with dependencies.
- */
 class ThermalViewModelFactory(
     private val context: Context,
     private val thermalUtils: ThermalUtils,
-    private val launcherApps: LauncherApps
+    private val launcherApps: LauncherApps,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {

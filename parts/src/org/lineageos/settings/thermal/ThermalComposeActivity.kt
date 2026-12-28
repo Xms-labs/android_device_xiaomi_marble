@@ -56,7 +56,7 @@ class ThermalComposeActivity : ComponentActivity() {
                     
                     ThermalScreen(
                         viewModel = viewModel,
-                        onBackPressed = { finish() }
+                        onBackPressed = { onBackPressedDispatcher.onBackPressed() }
                     )
                 }
             }

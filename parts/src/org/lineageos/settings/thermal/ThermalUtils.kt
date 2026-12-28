@@ -15,31 +15,21 @@ import android.provider.MediaStore
 import android.telecom.TelecomManager
 import androidx.annotation.StringRes
 import androidx.preference.PreferenceManager
-import org.lineageos.settings.R
-import org.lineageos.settings.utils.Logging
-import org.lineageos.settings.utils.FileUtils
 import com.android.settingslib.applications.AppUtils.isBrowserApp
+import org.lineageos.settings.R
+import org.lineageos.settings.utils.FileUtils
+import org.lineageos.settings.utils.Logging
 
-/** Helper utility class for thermal profiles. */
+/**
+ * Helper utility class for per-app thermal profiles.
+ * Thermal management is always active automatically without requiring a master toggle.
+ */
 class ThermalUtils
 private constructor(
     private val context: Context,
 ) {
     private val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context)
     private val serviceIntent = Intent(context, ThermalService::class.java)
-
-    var enabled: Boolean = sharedPrefs.getBoolean(THERMAL_ENABLED, false)
-        set(value) {
-            if (field == value) return
-            field = value
-            sharedPrefs.edit().putBoolean(THERMAL_ENABLED, value).apply()
-            if (value) {
-                startService()
-            } else {
-                setDefaultThermalProfile()
-                stopService()
-            }
-        }
 
     var value: String = readValue()
         set(value) {
@@ -49,15 +39,8 @@ private constructor(
         }
 
     fun startService() {
-        if (enabled) {
-            Logging.d(TAG, "startService")
-            context.startServiceAsUser(serviceIntent, UserHandle.CURRENT)
-        }
-    }
-
-    fun stopService() {
-        Logging.d(TAG, "stopService")
-        context.stopService(serviceIntent)
+        Logging.d(TAG, "startService (auto-active)")
+        context.startServiceAsUser(serviceIntent, UserHandle.CURRENT)
     }
 
     private fun writeValue(value: String) {
@@ -69,19 +52,33 @@ private constructor(
 
     fun writePackage(packageName: String, mode: Int) {
         Logging.d(TAG, "writePackage: $packageName -> $mode")
-        var newValue = value.replace("$packageName,", "")
-        val modes = newValue.split(":").toMutableList()
+        val cleaned = value.replace("$packageName,", "")
+        val modes = cleaned.split(":").toMutableList()
         if (mode < modes.size) {
             modes[mode] += "$packageName,"
         }
         value = modes.joinToString(":")
+        startService()
     }
 
     fun getStateForPackage(packageName: String): ThermalState {
         val modes = value.split(":")
-        return ThermalState.values().find { state -> 
-            state.id < modes.size && modes[state.id].contains("$packageName,") 
+        return ThermalState.entries.find { state ->
+            state.id < modes.size && modes[state.id].contains("$packageName,")
         } ?: getDefaultStateForPackage(packageName)
+    }
+
+    /** Count of packages explicitly customized by the user in preferences. */
+    fun getCustomizedCount(): Int {
+        val modes = value.split(":")
+        var count = 0
+        for (mode in modes) {
+            val eqIdx = mode.indexOf('=')
+            if (eqIdx == -1 || eqIdx + 1 >= mode.length) continue
+            val pkgs = mode.substring(eqIdx + 1).split(",")
+            count += pkgs.count { it.isNotBlank() }
+        }
+        return count
     }
 
     fun resetProfiles() {
@@ -153,26 +150,27 @@ private constructor(
         val prefix: String,
         @StringRes val label: Int,
     ) {
-        BENCHMARK(0, "10", "thermal.benchmark=", R.string.thermal_benchmark),
-        BROWSER(1, "11", "thermal.browser=", R.string.thermal_browser),
-        CAMERA(2, "12", "thermal.camera=", R.string.thermal_camera),
-        DIALER(3, "8", "thermal.dialer=", R.string.thermal_dialer),
-        GAMING(4, "13", "thermal.gaming=", R.string.thermal_gaming),
-        NAVIGATION(5, "19", "thermal.navigation=", R.string.thermal_navigation),
-        VIDEOCALL(6, "4", "thermal.streaming=", R.string.thermal_streaming),
-        VIDEO(7, "21", "thermal.video=", R.string.thermal_video),
         DEFAULT(8, "0", "thermal.default=", R.string.thermal_default),
+        GAMING(4, "13", "thermal.gaming=", R.string.thermal_gaming),
+        BENCHMARK(0, "10", "thermal.benchmark=", R.string.thermal_benchmark),
+        CAMERA(2, "12", "thermal.camera=", R.string.thermal_camera),
+        VIDEO(7, "21", "thermal.video=", R.string.thermal_video),
+        VIDEOCALL(6, "4", "thermal.streaming=", R.string.thermal_streaming),
+        BROWSER(1, "11", "thermal.browser=", R.string.thermal_browser),
+        NAVIGATION(5, "19", "thermal.navigation=", R.string.thermal_navigation),
+        DIALER(3, "8", "thermal.dialer=", R.string.thermal_dialer),
     }
 
     companion object {
         private const val TAG = "ThermalUtils"
         private const val THERMAL_CONTROL = "thermal_control_v2"
-        private const val THERMAL_ENABLED = "thermal_enabled"
 
         private const val THERMAL_SCONFIG = "/sys/class/thermal/thermal_message/sconfig"
         private const val THERMAL_STATE_DEFAULT = "20" // thermal-mgame.conf
 
-        private val DEFAULT_VALUE = ThermalState.values().joinToString(":") { "${it.prefix}," }
+        private val DEFAULT_VALUE = ThermalState.entries
+            .sortedBy { it.id }
+            .joinToString(":") { "${it.prefix}," }
 
         private val NAVIGATION_PACKAGES = arrayOf(
             "com.google.android.apps.maps",

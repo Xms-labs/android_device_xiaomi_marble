@@ -9,24 +9,24 @@ import android.graphics.drawable.Drawable
 import org.lineageos.settings.thermal.ThermalUtils.ThermalState
 
 data class ThermalUiState(
-    val isLoading: Boolean = false,
-    val isEnabled: Boolean = false,
+    val isLoading: Boolean = true,
+    val searchQuery: String = "",
     val apps: List<AppThermalState> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
 )
 
 data class AppThermalState(
     val packageName: String,
     val label: String,
     val icon: Drawable,
-    val currentState: ThermalState
+    val currentState: ThermalState,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is AppThermalState) return false
         return packageName == other.packageName &&
-                label == other.label &&
-                currentState == other.currentState
+            label == other.label &&
+            currentState == other.currentState
     }
 
     override fun hashCode(): Int {

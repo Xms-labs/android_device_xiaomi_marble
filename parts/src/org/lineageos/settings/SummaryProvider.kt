@@ -26,9 +26,14 @@ class SummaryProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         val context = context ?: return null
         val summary = when (method) {
-            METHOD_THERMAL -> context.getString(
-                if (ThermalUtils.getInstance(context).enabled) R.string.tile_on else R.string.tile_off
-            )
+            METHOD_THERMAL -> {
+                val count = ThermalUtils.getInstance(context).getCustomizedCount()
+                if (count > 0) {
+                    context.getString(R.string.thermal_status_customized, count)
+                } else {
+                    context.getString(R.string.thermal_status_active)
+                }
+            }
             METHOD_CHARGE_BOOST -> context.getString(
                 if (ChargeBoostUtils.isSupported() && ChargeBoostUtils.isEnabled(context)) {
                     R.string.tile_on
