@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import org.lineageos.settings.perfmon.ui.PerfMonScreen
 import org.lineageos.settings.ui.ExpressiveTheme
+import org.lineageos.settings.ui.PerfMonScreen
 
 class PerfMonComposeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,7 +27,7 @@ class PerfMonComposeActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    PerfMonScreen(onBackPressed = { finish() })
+                    PerfMonScreen(onBackPressed = { onBackPressedDispatcher.onBackPressed() })
                 }
             }
         }

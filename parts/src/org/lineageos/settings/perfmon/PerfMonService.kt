@@ -29,7 +29,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import org.lineageos.settings.R
-import org.lineageos.settings.perfmon.ui.PerfMonOverlayContent
+import org.lineageos.settings.ui.PerfMonOverlayContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
