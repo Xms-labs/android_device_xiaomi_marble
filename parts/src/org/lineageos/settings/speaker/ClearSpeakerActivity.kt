@@ -10,18 +10,18 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.delay
 import org.lineageos.settings.R
 import org.lineageos.settings.ui.ExpressiveFooter
 import org.lineageos.settings.ui.ExpressiveGroup
@@ -36,7 +36,6 @@ import java.io.IOException
 class ClearSpeakerActivity : ComponentActivity() {
 
     private lateinit var audioManager: AudioManager
-    private val handler = Handler(Looper.getMainLooper())
     private var mediaPlayer: MediaPlayer? = null
     private var playing by mutableStateOf(false)
 
@@ -46,10 +45,17 @@ class ClearSpeakerActivity : ComponentActivity() {
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
         setContent {
+            LaunchedEffect(playing) {
+                if (playing) {
+                    delay(DURATION_MS)
+                    stopPlaying()
+                }
+            }
             ExpressiveTheme {
                 ExpressiveScaffold(
                     title = stringResource(R.string.clear_speaker_title),
-                    onBack = { finish() },
+                    subtitle = stringResource(R.string.clear_speaker_summary),
+                    onBack = { onBackPressedDispatcher.onBackPressed() },
                 ) { padding ->
                     ExpressiveScreen(modifier = Modifier.padding(padding)) {
                         ExpressiveGroup(title = "") {
@@ -103,12 +109,9 @@ class ClearSpeakerActivity : ComponentActivity() {
         }
         mediaPlayer = player
         playing = true
-        handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ stopPlaying() }, DURATION_MS)
     }
 
     private fun stopPlaying() {
-        handler.removeCallbacksAndMessages(null)
         mediaPlayer?.let {
             if (it.isPlaying) it.stop()
             it.reset()

@@ -39,7 +39,8 @@ class ChargeBoostActivity : ComponentActivity() {
             ExpressiveTheme {
                 ExpressiveScaffold(
                     title = stringResource(R.string.charge_boost_title),
-                    onBack = { finish() },
+                    subtitle = stringResource(R.string.charge_boost_summary),
+                    onBack = { onBackPressedDispatcher.onBackPressed() },
                 ) { padding ->
                     ExpressiveScreen(modifier = Modifier.padding(padding)) {
                         ExpressiveGroup(title = "") {

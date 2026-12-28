@@ -1,9 +1,10 @@
 /*
  * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-FileCopyrightText: Xms-labs feat EriPrjkt
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.lineageos.settings.saturation.ui
+package org.lineageos.settings.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,8 +19,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,17 +34,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import org.lineageos.settings.R
 import org.lineageos.settings.saturation.SaturationTileService
 import org.lineageos.settings.saturation.SaturationUtils
-import org.lineageos.settings.ui.ExpressiveFooter
-import org.lineageos.settings.ui.ExpressiveGroup
-import org.lineageos.settings.ui.ExpressiveIcon
-import org.lineageos.settings.ui.ExpressiveRow
-import org.lineageos.settings.ui.ExpressiveScaffold
-import org.lineageos.settings.ui.ExpressiveScreen
-import org.lineageos.settings.ui.ExpressiveSliderRow
 import org.lineageos.settings.utils.TileUtils
 
 private const val DEFAULT_SATURATION = 100
@@ -66,11 +60,16 @@ fun SaturationScreen(onBackPressed: () -> Unit) {
         SaturationUtils.save(context, newValue)
     }
 
-    // Re-apply what is saved: the color mode changing in display settings resets it.
-    LaunchedEffect(Unit) { SaturationUtils.apply(value) }
+    // Re-apply what is saved off the main thread: color mode changes in Display settings reset it.
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            SaturationUtils.apply(value)
+        }
+    }
 
     ExpressiveScaffold(
         title = stringResource(R.string.saturation_title),
+        subtitle = stringResource(R.string.saturation_summary),
         onBack = onBackPressed,
     ) { padding ->
         ExpressiveScreen(modifier = Modifier.padding(padding)) {
@@ -87,18 +86,11 @@ fun SaturationScreen(onBackPressed: () -> Unit) {
                             SaturationUtils.apply(it)
                         },
                         onValueChangeFinished = { SaturationUtils.save(context, it) },
-                    )
-                }
-                item {
-                    ExpressiveRow(
-                        title = stringResource(R.string.saturation_reset),
-                        summary = "$DEFAULT_SATURATION%",
-                        enabled = value != DEFAULT_SATURATION,
-                        icon = Icons.Rounded.Refresh,
-                        onClick = {
+                        onReset = {
                             value = DEFAULT_SATURATION
                             commit(DEFAULT_SATURATION)
                         },
+                        resetEnabled = value != DEFAULT_SATURATION,
                     )
                 }
                 item {
@@ -127,9 +119,9 @@ private fun SaturationPreview() {
     val pagerState = rememberPagerState { previews.size }
     Box(
         modifier = Modifier
-            .padding(horizontal = SettingsSpace.small1, vertical = SettingsSpace.extraSmall4)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp)),
+            .clip(RoundedCornerShape(24.dp)),
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
             Image(

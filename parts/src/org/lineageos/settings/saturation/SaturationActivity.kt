@@ -9,8 +9,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import org.lineageos.settings.saturation.ui.SaturationScreen
 import org.lineageos.settings.ui.ExpressiveTheme
+import org.lineageos.settings.ui.SaturationScreen
 
 class SaturationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,7 +18,7 @@ class SaturationActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             ExpressiveTheme {
-                SaturationScreen(onBackPressed = { finish() })
+                SaturationScreen(onBackPressed = { onBackPressedDispatcher.onBackPressed() })
             }
         }
     }

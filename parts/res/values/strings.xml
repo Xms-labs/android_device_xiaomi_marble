@@ -26,11 +26,14 @@
     <string name="tile_off">Off</string>
 
     <!-- Thermal Profiles -->
-    <string name="thermal_title">Thermal profiles</string>
-    <string name="thermal_enable">Use thermal profiles</string>
-    <string name="thermal_summary">Per-app thermal profile configuration</string>
-    <string name="thermal_apps_title">Apps</string>
-    <string name="thermal_loading">Loading...</string>
+    <string name="thermal_title">Thermal</string>
+    <string name="thermal_summary">Automatic per-app thermal management</string>
+    <string name="thermal_status_active">Active</string>
+    <string name="thermal_status_customized">Active · %1$d customized</string>
+    <string name="thermal_search_hint">Search apps or package…</string>
+    <string name="thermal_section_active">Active profiles</string>
+    <string name="thermal_section_default">Default</string>
+    <string name="thermal_loading">Loading apps…</string>
     <string name="thermal_default">Default</string>
     <string name="thermal_benchmark">Benchmark</string>
     <string name="thermal_browser">Browser</string>
@@ -41,7 +44,7 @@
     <string name="thermal_streaming">Streaming</string>
     <string name="thermal_video">Video</string>
     <string name="thermal_reset">Reset to defaults</string>
-    <string name="thermal_reset_message">Are you sure you want to reset thermal profile for all apps?</string>
+    <string name="thermal_reset_message">Reset custom thermal profiles for all apps back to their defaults?</string>
 
     <!-- Clear Speaker -->
     <string name="clear_speaker_title">Clear speaker</string>
@@ -80,9 +83,12 @@
     <string name="charge_boost_footer">The phone can get warmer while charging, so the boost pauses above 42°C and resumes below 40°C. The charger must support Xiaomi fast charging, and speed is capped at the phone\'s hardware limit.</string>
 
     <!-- Performance Monitor -->
-    <string name="perfmon_title">Performance Monitor</string>
-    <string name="perfmon_summary">Display real-time hardware metrics on screen</string>
+    <string name="perfmon_title">Monitor</string>
+    <string name="perfmon_summary">Real-time FPS, CPU, GPU &amp; RAM overlay</string>
+    <string name="perfmon_live_preview">Live Preview</string>
+    <string name="perfmon_control">Control</string>
     <string name="perfmon_enable">Enable Performance Monitor</string>
+    <string name="perfmon_enable_summary">Show floating hardware metrics HUD on screen</string>
     <string name="perfmon_appearance">Appearance</string>
     <string name="perfmon_metrics">Metrics Display</string>
     <string name="perfmon_show_fps">Show FPS</string>
