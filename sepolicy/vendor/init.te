@@ -4,6 +4,9 @@ set_prop(vendor_init, vendor_thermal_normal_prop)
 set_prop(vendor_init, vendor_ssr_prop)
 set_prop(vendor_init, vendor_qcc_prop)
 
+# Allow vendor init triggers in init.henshin_perf.rc to watch henshin_perf_prop
+get_prop(vendor_init, henshin_perf_prop)
+
 recovery_only(`
 allow init proc:file write;
 ')
