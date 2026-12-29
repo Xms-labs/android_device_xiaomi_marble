@@ -7,6 +7,7 @@
 import os
 import tempfile
 
+from audio.dolby_acdb import dolby_speaker_tuning_fixup
 from extract_utils.fixups_blob import (
     blob_fixup,
     blob_fixups_user_type,
@@ -100,6 +101,7 @@ lib_fixups: lib_fixups_user_type = {
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/etc/acdbdata/ukee_mtp/Forte_acdb_cal.acdb': dolby_speaker_tuning_fixup(),
     'system/framework/WfdCommon.jar': blob_fixup()
         .apktool_patch('blob-patches/WfdCommon.patch'),
     'system_ext/etc/seccomp_policy/tcmd.policy': blob_fixup()
