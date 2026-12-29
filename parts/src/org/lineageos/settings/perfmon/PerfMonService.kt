@@ -19,6 +19,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.LifecycleService
@@ -53,6 +54,7 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
     private lateinit var windowManager: WindowManager
     private lateinit var utils: PerfMonUtils
 
+    private var overlayView: View? = null
     private var composeView: ComposeView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
@@ -99,7 +101,7 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
             return START_NOT_STICKY
         }
 
-        if (composeView == null) {
+        if (overlayView == null) {
             showOverlay()
         }
 
@@ -138,8 +140,15 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
             y = 120
         }
 
-        attachDragListener(composeView!!)
-        windowManager.addView(composeView, layoutParams)
+        val container = object : FrameLayout(this) {
+            override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
+        }.apply {
+            addView(composeView)
+        }
+        overlayView = container
+
+        attachDragListener(container)
+        windowManager.addView(container, layoutParams)
     }
     private fun updateTouchPassthrough(enabled: Boolean) {
         layoutParams?.let { params ->
@@ -148,7 +157,7 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             if (enabled) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0
 
-            composeView?.let {
+            overlayView?.let {
                 windowManager.updateViewLayout(it, params)
                 }
         }
@@ -332,6 +341,9 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
                     true
                 }
 
+                MotionEvent.ACTION_UP,
+                MotionEvent.ACTION_CANCEL -> true
+
                 else -> false
             }
         }
@@ -346,12 +358,13 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
 
         PerfMonHardwareMonitors.closeAll()
 
-        composeView?.let {
-            it.disposeComposition()
+        composeView?.disposeComposition()
+        overlayView?.let {
             windowManager.removeViewImmediate(it)
         }
 
         composeView = null
+        overlayView = null
 
         super.onDestroy()
     }
