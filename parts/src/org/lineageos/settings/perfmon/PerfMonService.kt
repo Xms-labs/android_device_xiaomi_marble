@@ -84,7 +84,7 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
         registerDisplayReceiver()
         lifecycleScope.launch {
             utils.configFlow.collect { config ->
-                updateTouchPassthrough(config.touchPassthrough)
+                updateOverlayState(config)
             }
         }
     }
@@ -126,13 +126,15 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
             }
         }
 
+        val visible = utils.configFlow.value.hasVisibleMetrics()
+
         layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            if (utils.touchPassthrough) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0,
+            if (utils.touchPassthrough || !visible) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -143,6 +145,7 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
         val container = object : FrameLayout(this) {
             override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
         }.apply {
+            visibility = if (visible) View.VISIBLE else View.GONE
             addView(composeView)
         }
         overlayView = container
@@ -150,16 +153,20 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
         attachDragListener(container)
         windowManager.addView(container, layoutParams)
     }
-    private fun updateTouchPassthrough(enabled: Boolean) {
+
+    private fun updateOverlayState(config: PerfMonConfigSnapshot) {
+        val visible = config.hasVisibleMetrics()
+        overlayView?.visibility = if (visible) View.VISIBLE else View.GONE
+
         layoutParams?.let { params ->
             params.flags =
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            if (enabled) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                if (config.touchPassthrough || !visible) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0
 
             overlayView?.let {
                 windowManager.updateViewLayout(it, params)
-                }
+            }
         }
     }
     private fun startMonitoring() {

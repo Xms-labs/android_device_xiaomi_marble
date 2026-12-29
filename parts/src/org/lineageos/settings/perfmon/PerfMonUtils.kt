@@ -153,4 +153,7 @@ data class PerfMonConfigSnapshot(
     val showRam: Boolean,
     val showCompact: Boolean,
     val touchPassthrough: Boolean
-)
+) {
+    fun hasVisibleMetrics(): Boolean =
+        showFps || showCpuUsage || showGpuUsage || showRam
+}

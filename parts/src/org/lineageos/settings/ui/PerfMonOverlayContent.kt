@@ -53,6 +53,8 @@ fun PerfMonOverlayContent(
     config: PerfMonConfigSnapshot,
     modifier: Modifier = Modifier,
 ) {
+    if (!config.hasVisibleMetrics()) return
+
     val context = LocalContext.current
     val monetDark = remember(context) { dynamicDarkColorScheme(context) }
 
