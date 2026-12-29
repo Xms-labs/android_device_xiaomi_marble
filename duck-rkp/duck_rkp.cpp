@@ -129,20 +129,57 @@ std::vector<uint8_t> encodeVendorRequest(uint32_t backend, const std::vector<uin
 void vendorRequest(int fd, uint32_t backend, const std::vector<uint8_t>& payload) {
     void* library = dlopen(kLibrary, RTLD_NOW | RTLD_LOCAL);
     if (!library) return reply(fd, UNAVAILABLE, 0);
+    struct KeymasterBlob {
+        uint8_t* data;
+        size_t data_length;
+    };
     using Constructor = void (*)(void*, int);
     using Destructor = void (*)(void*);
+    using Init = void (*)(void*, uint32_t, KeymasterBlob*);
+    using SendCmd = int (*)(void*, const KeymasterBlob*, KeymasterBlob*);
     using Send = int (*)(void*, void*, uint32_t, void*, uint32_t);
     auto construct = reinterpret_cast<Constructor>(dlsym(library,
             "_ZN14keymasterutils14KeymasterUtilsC1E26keymaster_security_level_t"));
     auto destroy = reinterpret_cast<Destructor>(dlsym(library,
             "_ZN14keymasterutils14KeymasterUtilsD1Ev"));
+    auto initCmd = reinterpret_cast<Init>(dlsym(library,
+            "_ZN14keymasterutils14KeymasterUtils4initEjP16keymaster_blob_t"));
+    auto sendCmd = reinterpret_cast<SendCmd>(dlsym(library,
+            "_ZN14keymasterutils14KeymasterUtils7sendCmdERK16keymaster_blob_tPS1_"));
     auto sendCommand = reinterpret_cast<Send>(dlsym(library,
             "_ZN14keymasterutils14KeymasterUtils8send_cmdEPvjS1_j"));
-    if (!construct || !destroy || !sendCommand) return reply(fd, UNAVAILABLE, 1);
+    if (!construct || !destroy || (!(initCmd && sendCmd) && !sendCommand)) {
+        dlclose(library);
+        return reply(fd, UNAVAILABLE, 1);
+    }
     // Observed vendor ABI: 0x40-byte object, security level 1 (TEE).
     alignas(16) std::array<uint8_t, 0x40> object{};
     construct(object.data(), 1);
     auto request = encodeVendorRequest(backend, payload);
+    if (initCmd && sendCmd) {
+        uint32_t command = backend == 2 ? 0x3122 : 0x311e;
+        size_t bodySize = request.size() - 4;
+        KeymasterBlob req{}, rsp{};
+        initCmd(object.data(), command, &req);
+        if (!req.data || bodySize > req.data_length) {
+            destroy(object.data());
+            dlclose(library);
+            return reply(fd, TRANSPORT, 0);
+        }
+        memcpy(req.data, request.data() + 4, bodySize);
+        req.data_length = bodySize;
+        int status = sendCmd(object.data(), &req, &rsp);
+        std::vector<uint8_t> out;
+        if (status == 0 && rsp.data && rsp.data_length > 0 &&
+            rsp.data_length <= kBufferSize - 8) {
+            out.assign(rsp.data, rsp.data + rsp.data_length);
+        }
+        destroy(object.data());
+        dlclose(library);
+        if (status != 0) return reply(fd, REJECTED, status);
+        if (out.empty()) return reply(fd, TRANSPORT, 0);
+        return reply(fd, OK, 0, out);
+    }
     std::vector<uint8_t> response(kBufferSize);
     int32_t sentinel = INT32_MIN;
     memcpy(response.data(), &sentinel, 4);
