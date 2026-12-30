@@ -151,7 +151,7 @@ private constructor(
         @StringRes val label: Int,
     ) {
         DEFAULT(8, "0", "thermal.default=", R.string.thermal_default),
-        GAMING(4, "13", "thermal.gaming=", R.string.thermal_gaming),
+        GAMING(4, "23", "thermal.gaming=", R.string.thermal_gaming),
         BENCHMARK(0, "10", "thermal.benchmark=", R.string.thermal_benchmark),
         CAMERA(2, "12", "thermal.camera=", R.string.thermal_camera),
         VIDEO(7, "21", "thermal.video=", R.string.thermal_video),
