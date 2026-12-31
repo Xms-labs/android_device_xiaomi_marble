@@ -145,6 +145,8 @@ class PerfMonService : LifecycleService(), SavedStateRegistryOwner {
         val container = object : FrameLayout(this) {
             override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
         }.apply {
+            setViewTreeLifecycleOwner(this@PerfMonService)
+            setViewTreeSavedStateRegistryOwner(this@PerfMonService)
             visibility = if (visible) View.VISIBLE else View.GONE
             addView(composeView)
         }
